@@ -1,0 +1,24 @@
+# Render deployment configuration
+# This file tells Render how to deploy your application
+
+# For Render Web Service deployment:
+# 1. Connect your GitHub repository
+# 2. Set the following in Render dashboard:
+
+# Build Command: npm install
+# Start Command: npm start
+
+# Environment Variables to set in Render:
+ZEEBE_CLIENT_ID=your_client_id_here
+ZEEBE_CLIENT_SECRET=your_client_secret_here  
+ZEEBE_CLUSTER_ID=your_cluster_id_here
+ZEEBE_REGION=bru-2
+CAMUNDA_OAUTH_URL=https://login.cloud.camunda.io/oauth/token
+API_KEY=your_secret_api_key_here
+NODE_ENV=production
+
+# Health Check: 
+# Path: /health
+# Expected Status: 200
+
+# Auto-Deploy: Yes (recommended for continuous deployment)

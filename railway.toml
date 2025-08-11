@@ -1,0 +1,26 @@
+# Railway deployment configuration
+# This file tells Railway how to deploy your application
+
+[build]
+  # Build command (optional, defaults to npm install)
+  command = "npm install"
+
+[deploy]
+  # Start command
+  startCommand = "npm start"
+  
+  # Health check endpoint
+  healthcheckPath = "/health"
+  
+  # Port configuration (Railway will set PORT automatically)
+  # No need to specify PORT here
+
+[env]
+  # Environment variables to set in Railway dashboard:
+  # ZEEBE_CLIENT_ID
+  # ZEEBE_CLIENT_SECRET  
+  # ZEEBE_CLUSTER_ID
+  # ZEEBE_REGION
+  # CAMUNDA_OAUTH_URL
+  # API_KEY (optional)
+  NODE_ENV = "production"
