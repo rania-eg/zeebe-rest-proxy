@@ -19,7 +19,8 @@ const c8 = new Camunda8({
   ZEEBE_CLUSTER_ID: process.env.ZEEBE_CLUSTER_ID,
   CAMUNDA_CLUSTER_REGION: process.env.ZEEBE_REGION || 'syd-1',
   CAMUNDA_OAUTH_URL: process.env.CAMUNDA_OAUTH_URL || 'https://login.cloud.camunda.io/oauth/token',
-  ZEEBE_GRPC_ADDRESS: `${process.env.ZEEBE_CLUSTER_ID}.${process.env.ZEEBE_REGION || 'syd-1'}.zeebe.camunda.io:443`
+  ZEEBE_GRPC_ADDRESS: `${process.env.ZEEBE_CLUSTER_ID}.${process.env.ZEEBE_REGION || 'syd-1'}.zeebe.camunda.io:443`,
+  CAMUNDA_TASKLIST_BASE_URL: process.env.CAMUNDA_TASKLIST_BASE_URL
 });
 
 const zeebe = c8.getZeebeGrpcApiClient();
