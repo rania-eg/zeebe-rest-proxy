@@ -23,6 +23,7 @@ const c8 = new Camunda8({
 });
 
 const zeebe = c8.getZeebeGrpcApiClient();
+const tasklist = c8.getTasklistApiClient();
 
 // Optional API Key middleware
 const authenticateApiKey = (req, res, next) => {
@@ -40,6 +41,7 @@ const authenticateApiKey = (req, res, next) => {
 
 // Health check endpoint
 app.get('/health', (req, res) => {
+  console.log('Health check requested');
   res.json({ 
     status: 'healthy', 
     timestamp: new Date().toISOString(),
@@ -49,6 +51,10 @@ app.get('/health', (req, res) => {
 
 // Main endpoint for starting process instances
 app.post('/start-process', authenticateApiKey, async (req, res) => {
+  console.log('=== Received start-process request ===');
+  console.log('Headers:', req.headers);
+  console.log('Body:', req.body);
+  
   try {
     const { processId, variables = {} } = req.body;
 
@@ -127,6 +133,160 @@ app.post('/start-process', authenticateApiKey, async (req, res) => {
   }
 });
 
+// Get tasks endpoint
+app.get('/get-tasks', authenticateApiKey, async (req, res) => {
+  console.log('=== Received get-tasks request ===');
+  console.log('Query params:', req.query);
+  
+  try {
+    const { 
+      processInstanceId, 
+      assignee, 
+      state = 'CREATED',
+      pageSize = 50 
+    } = req.query;
+
+    const searchParams = {
+      state: state,
+      pageSize: parseInt(pageSize)
+    };
+
+    // Add optional filters
+    if (processInstanceId) {
+      searchParams.processInstanceId = processInstanceId;
+    }
+    if (assignee) {
+      searchParams.assignee = assignee;
+    }
+
+    console.log('Searching tasks with params:', JSON.stringify(searchParams, null, 2));
+
+    const tasks = await tasklist.searchTasks(searchParams);
+
+    console.log(`Found ${tasks.length} tasks`);
+
+    res.json({
+      success: true,
+      message: `Found ${tasks.length} tasks`,
+      data: tasks
+    });
+
+  } catch (error) {
+    console.error('Error getting tasks:', error);
+
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to get tasks',
+      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// Assign task endpoint
+app.post('/assign-task', authenticateApiKey, async (req, res) => {
+  console.log('=== Received assign-task request ===');
+  console.log('Body:', req.body);
+  
+  try {
+    const { taskId, assignee } = req.body;
+
+    // Validate required fields
+    if (!taskId) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'taskId is required'
+      });
+    }
+
+    if (!assignee) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'assignee is required'
+      });
+    }
+
+    console.log(`Assigning task ${taskId} to ${assignee}`);
+
+    await tasklist.assignTask(taskId, assignee);
+
+    console.log(`Task ${taskId} assigned successfully to ${assignee}`);
+
+    res.json({
+      success: true,
+      message: 'Task assigned successfully',
+      data: {
+        taskId: taskId,
+        assignee: assignee
+      }
+    });
+
+  } catch (error) {
+    console.error('Error assigning task:', error);
+
+    if (error.message?.includes('not found')) {
+      return res.status(404).json({
+        error: 'Task Not Found',
+        message: `Task with ID '${req.body.taskId}' not found`
+      });
+    }
+
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to assign task',
+      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// Complete task endpoint
+app.post('/complete-task', authenticateApiKey, async (req, res) => {
+  console.log('=== Received complete-task request ===');
+  console.log('Body:', req.body);
+  
+  try {
+    const { taskId, variables = {} } = req.body;
+
+    // Validate required fields
+    if (!taskId) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'taskId is required'
+      });
+    }
+
+    console.log(`Completing task ${taskId} with variables:`, JSON.stringify(variables, null, 2));
+
+    await tasklist.completeTask(taskId, variables);
+
+    console.log(`Task ${taskId} completed successfully`);
+
+    res.json({
+      success: true,
+      message: 'Task completed successfully',
+      data: {
+        taskId: taskId,
+        variables: variables
+      }
+    });
+
+  } catch (error) {
+    console.error('Error completing task:', error);
+
+    if (error.message?.includes('not found')) {
+      return res.status(404).json({
+        error: 'Task Not Found',
+        message: `Task with ID '${req.body.taskId}' not found`
+      });
+    }
+
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to complete task',
+      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
 // Error handling middleware
 app.use((error, req, res, next) => {
   console.error('Unhandled error:', error);
@@ -174,4 +334,7 @@ app.listen(PORT, () => {
   console.log(`Zeebe REST Proxy running on port ${PORT}`);
   console.log(`Health check: http://localhost:${PORT}/health`);
   console.log(`Start process: POST http://localhost:${PORT}/start-process`);
+  console.log(`Get tasks: GET http://localhost:${PORT}/get-tasks`);
+  console.log(`Assign task: POST http://localhost:${PORT}/assign-task`);
+  console.log(`Complete task: POST http://localhost:${PORT}/complete-task`);
 });
